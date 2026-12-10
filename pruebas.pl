@@ -34,6 +34,23 @@ archivo_temporal(Texto, Ruta) :-
     write(Salida, Texto),
     close(Salida).
 
+% salida_de_mundo_chiquito(-Lineas)
+% corre mundo_chiquito y devuelve lo que imprimio, una linea por elemento
+% (el ultimo \n deja un "" al final, por eso se quitan los vacios)
+salida_de_mundo_chiquito(Lineas) :-
+    with_output_to(string(Salida), mundo_chiquito),
+    split_string(Salida, "\n", "", Partes),
+    exclude(==(""), Partes, Lineas).
+
+% el mazo del ejemplo del enunciado: uno, dos y tres en la mano y en el mazo
+mazo_del_enunciado([
+    mostro(uno, 5, luz, 2100),
+    mostro(dos, 7, luz, 2400),
+    mostro(tres, 7, viento, 2500),
+    en_mazo(uno, 1), en_mazo(dos, 1), en_mazo(tres, 1),
+    en_mano(uno), en_mano(dos), en_mano(tres)
+]).
+
 :- begin_tests(esqueleto).
 
 % los tres operadores tienen que quedar declarados tal cual el enunciado
@@ -106,3 +123,91 @@ test(archivo_que_no_existe) :-
     Base == [mostro(a, 1, luz, 0)].
 
 :- end_tests(cargar_mazo).
+
+:- begin_tests(nucleo).
+
+% con el mazo del enunciado salen exactamente sus seis lineas, en ese orden
+test(salida_del_enunciado) :-
+    mazo_del_enunciado(Mazo),
+    usar_mazo(Mazo),
+    salida_de_mundo_chiquito(Lineas),
+    Lineas == ["dos tres dos", "dos uno dos", "tres dos tres",
+               "tres dos uno", "uno dos tres", "uno dos uno"].
+
+% M en la mano pero no en el mazo: no se puede buscar otra copia de M
+test(sin_copia_en_el_mazo, fail) :-
+    usar_mazo([mostro(a, 5, luz, 100), mostro(b, 5, agua, 200),
+               en_mano(a), en_mazo(b, 1)]),
+    terna(a, _, a).
+
+% M en la mano y tambien en el mazo: ahi si sale terna(M, _, M)
+test(con_copia_en_el_mazo, [nondet]) :-
+    usar_mazo([mostro(a, 5, luz, 100), mostro(b, 5, agua, 200),
+               en_mano(a), en_mazo(a, 1), en_mazo(b, 1)]),
+    terna(a, b, a).
+
+% un conjuro nunca entra en una terna, aunque este en la mano y en el mazo
+test(conjuro_fuera_de_las_ternas) :-
+    mazo_del_enunciado(Mazo),
+    usar_mazo([conjuro(c), en_mano(c), en_mazo(c, 3) | Mazo]),
+    findall(M-P-B, terna(M, P, B), Ternas),
+    Ternas \== [],
+    \+ member(c-_-_, Ternas),
+    \+ member(_-c-_, Ternas),
+    \+ member(_-_-c, Ternas).
+
+% exactamente una caracteristica: ni 0, ni 2, ni 3, ni consigo mismo
+test(compatibles_exactamente_una) :-
+    usar_mazo([mostro(a, 5, luz, 100),
+               mostro(cero, 6, agua, 200),
+               mostro(dos, 5, luz, 300),
+               mostro(tres, 5, luz, 100),
+               mostro(una, 7, luz, 400)]),
+    \+ compatibles(a, cero),
+    \+ compatibles(a, dos),
+    \+ compatibles(a, tres),
+    \+ compatibles(a, a),
+    compatibles(a, una),
+    compatibles(una, a).
+
+% un nombre definido dos veces en el catalogo tampoco es compatible consigo
+% mismo, aunque sus dos versiones compartan una caracteristica
+test(duplicada_no_es_compatible_consigo_misma, fail) :-
+    usar_mazo([mostro(madoka, 8, luz, 2500), mostro(madoka, 1, luz, 9000)]),
+    compatibles(madoka, madoka).
+
+% en_mano o en_mazo repetidos no repiten lineas
+test(sin_lineas_repetidas) :-
+    mazo_del_enunciado(Mazo),
+    usar_mazo([en_mano(uno), en_mazo(dos, 2) | Mazo]),
+    salida_de_mundo_chiquito(Lineas),
+    sort(Lineas, Unicas),
+    Lineas == Unicas,
+    length(Lineas, 6).
+
+% una carta con 0 copias no esta en el mazo, no sirve de puente ni se busca
+test(cero_copias_no_cuenta) :-
+    usar_mazo([mostro(uno, 5, luz, 2100), mostro(dos, 7, luz, 2400),
+               mostro(tres, 7, viento, 2500),
+               en_mazo(uno, 1), en_mazo(dos, 0), en_mazo(tres, 1),
+               en_mano(uno), en_mano(dos), en_mano(tres)]),
+    \+ terna(_, dos, _),
+    \+ terna(_, _, dos).
+
+% sin ternas: mundo_chiquito no imprime nada y puentes da []
+test(sin_ternas) :-
+    usar_mazo([mostro(a, 5, luz, 100), mostro(b, 6, agua, 200),
+               en_mano(a), en_mazo(b, 1)]),
+    salida_de_mundo_chiquito(Lineas),
+    Lineas == [],
+    puentes(a, b, Ps),
+    Ps == [].
+
+% puentes ordenados y sin repetidos aunque el puente este dos veces en el mazo
+test(puentes_sin_repetidos) :-
+    mazo_del_enunciado(Mazo),
+    usar_mazo([en_mazo(dos, 2) | Mazo]),
+    puentes(uno, tres, Ps),
+    Ps == [dos].
+
+:- end_tests(nucleo).
