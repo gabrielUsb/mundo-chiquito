@@ -211,3 +211,81 @@ test(puentes_sin_repetidos) :-
     Ps == [dos].
 
 :- end_tests(nucleo).
+
+:- begin_tests(validacion).
+
+% errores_de(+Hechos, -Es)
+% arma un mazo con los hechos y devuelve sus errores
+errores_de(Hechos, Es) :-
+    usar_mazo(Hechos),
+    errores_mazo(Es).
+
+% una prueba por tipo de error, cada una con un mazo que solo tiene ese error
+
+test(copias_invalidas) :-
+    errores_de([mostro(a, 1, luz, 0), mostro(b, 2, luz, 0),
+                en_mazo(a, 4), en_mazo(b, 0)], Es),
+    Es == [copias_invalidas(a, 4), copias_invalidas(b, 0)].
+
+test(repetida_en_mazo) :-
+    errores_de([mostro(a, 1, luz, 0), en_mazo(a, 1), en_mazo(a, 2)], Es),
+    Es == [repetida_en_mazo(a)].
+
+test(desconocida) :-
+    errores_de([mostro(a, 1, luz, 0), en_mazo(x, 1), en_mano(y)], Es),
+    Es == [desconocida(x), desconocida(y)].
+
+test(mano_no_mostro) :-
+    errores_de([conjuro(c), en_mano(c)], Es),
+    Es == [mano_no_mostro(c)].
+
+% duplicada cuenta mostros y conjuros: b es mostro y conjuro a la vez
+test(duplicada) :-
+    errores_de([mostro(a, 1, luz, 0), mostro(a, 2, agua, 50),
+                mostro(b, 1, luz, 0), conjuro(b)], Es),
+    Es == [duplicada(a), duplicada(b)].
+
+test(nivel_invalido) :-
+    errores_de([mostro(a, 0, luz, 0), mostro(b, 13, luz, 0)], Es),
+    Es == [nivel_invalido(a, 0), nivel_invalido(b, 13)].
+
+test(poder_invalido) :-
+    errores_de([mostro(a, 1, luz, -50), mostro(b, 1, luz, 75)], Es),
+    Es == [poder_invalido(a, -50), poder_invalido(b, 75)].
+
+test(atributo_invalido) :-
+    errores_de([mostro(a, 1, tiempo, 0)], Es),
+    Es == [atributo_invalido(a, tiempo)].
+
+% valores que no son enteros se reportan sin lanzar excepcion
+test(valores_que_no_son_enteros) :-
+    errores_de([mostro(a, siete, luz, 100.0), en_mazo(a, 2.5)], Es),
+    Es == [copias_invalidas(a, 2.5), nivel_invalido(a, siete),
+           poder_invalido(a, 100.0)].
+
+% un atributo sin valor tambien es invalido (sin el chequeo de tipo, el \+
+% ligaria la variable y no lo reportaria)
+test(atributo_sin_valor) :-
+    errores_de([mostro(c, 1, _, 0)], Es),
+    Es = [atributo_invalido(c, V)],
+    var(V).
+
+test(mazo_valido) :-
+    cargar_mazo('mazos/mitakihara.pl'),
+    mazo_valido,
+    usar_mazo([]),
+    mazo_valido,
+    cargar_mazo('mazos/invalido_validacion.pl'),
+    \+ mazo_valido.
+
+% el mazo invalido del material da sus nueve errores, ordenados y sin
+% repetidos (madoka esta dos veces pero duplicada(madoka) sale una vez)
+test(los_nueve_errores_del_material) :-
+    cargar_mazo('mazos/invalido_validacion.pl'),
+    errores_mazo(Es),
+    Es == [desconocida(sayaka), duplicada(madoka), mano_no_mostro(contrato),
+           repetida_en_mazo(mami), atributo_invalido(homura, tiempo),
+           copias_invalidas(homura, 0), copias_invalidas(kyubey, 4),
+           nivel_invalido(walpurgis, 13), poder_invalido(kyubey, 75)].
+
+:- end_tests(validacion).
