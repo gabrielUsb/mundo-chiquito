@@ -51,3 +51,38 @@ hecho_del_mazo(mostro, 4).
 hecho_del_mazo(conjuro, 1).
 hecho_del_mazo(en_mazo, 2).
 hecho_del_mazo(en_mano, 1).
+
+%! guardar_mazo(+Archivo)
+%
+% escribe el catalogo, el mazo y la mano en Archivo, un hecho por linea y con
+% punto al final, de modo que cargar_mazo/1 deje la base igual. no valida ni
+% quita repetidos, lo que haya en la base se guarda tal cual
+guardar_mazo(Archivo) :-
+    setup_call_cleanup(
+        open(Archivo, write, Salida, [encoding(utf8)]),
+        escribir_mazo(Salida),
+        close(Salida)).
+
+% escribir_mazo(+Salida)
+% cada grupo sale en el orden de sus clausulas, que es lo que tiene que quedar
+% igual al volver a cargar. los comentarios read/2 los ignora
+escribir_mazo(Salida) :-
+    format(Salida, "% mazo guardado con guardar_mazo/1~n", []),
+    escribir_grupo(Salida, mostros, mostro(_, _, _, _)),
+    escribir_grupo(Salida, conjuros, conjuro(_)),
+    escribir_grupo(Salida, mazo, en_mazo(_, _)),
+    escribir_grupo(Salida, mano, en_mano(_)).
+
+% escribir_grupo(+Salida, +Titulo, +Hecho)
+% escribe todos los hechos que unifican con Hecho, con un comentario antes
+escribir_grupo(Salida, Titulo, Hecho) :-
+    findall(Hecho, call(Hecho), Hechos),
+    format(Salida, "~n% ~w~n", [Titulo]),
+    escribir_hechos(Salida, Hechos).
+
+% escribir_hechos(+Salida, +Hechos)
+% ~q pone comillas donde hacen falta ('Carta Rara') para que read/2 lo lea igual
+escribir_hechos(_, []).
+escribir_hechos(Salida, [Hecho | Resto]) :-
+    format(Salida, "~q.~n", [Hecho]),
+    escribir_hechos(Salida, Resto).

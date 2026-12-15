@@ -289,3 +289,50 @@ test(los_nueve_errores_del_material) :-
            nivel_invalido(walpurgis, 13), poder_invalido(kyubey, 75)].
 
 :- end_tests(validacion).
+
+:- begin_tests(guardar_mazo).
+
+% ida_y_vuelta(-Antes, -Despues)
+% guarda la base en un archivo temporal, la vuelve a cargar y devuelve la base
+% de antes y la de despues para compararlas
+ida_y_vuelta(Antes, Despues) :-
+    base_actual(Antes),
+    tmp_file(mazo, Archivo),
+    guardar_mazo(Archivo),
+    cargar_mazo(Archivo),
+    base_actual(Despues).
+
+% los cuatro predicados quedan iguales y en el mismo orden
+test(ida_y_vuelta_mitakihara) :-
+    cargar_mazo('mazos/mitakihara.pl'),
+    ida_y_vuelta(Antes, Despues),
+    Antes == Despues.
+
+% el mazo invalido se guarda tal cual, con repetidos e invalidos, y despues
+% da los mismos errores
+test(ida_y_vuelta_invalido) :-
+    cargar_mazo('mazos/invalido_validacion.pl'),
+    errores_mazo(ErroresAntes),
+    ida_y_vuelta(Antes, Despues),
+    Antes == Despues,
+    errores_mazo(ErroresDespues),
+    ErroresAntes == ErroresDespues.
+
+% nombres que necesitan comillas, con tilde o que son operadores
+test(nombres_raros) :-
+    usar_mazo([mostro('Carta Rara', 1, luz, 0),
+               mostro('semilla_de_aflicción', 2, agua, 50),
+               mostro(y, 3, fuego, 100), mostro(no, 4, viento, 150),
+               mostro('it''s', 5, tierra, 200),
+               conjuro('Mundo Chiquito'),
+               en_mazo(y, 1), en_mazo(no, 2), en_mano('Carta Rara')]),
+    ida_y_vuelta(Antes, Despues),
+    Antes == Despues.
+
+% con la base vacia el archivo queda sin hechos y al cargarlo la base sigue vacia
+test(base_vacia) :-
+    usar_mazo([]),
+    ida_y_vuelta(_, Despues),
+    Despues == [].
+
+:- end_tests(guardar_mazo).

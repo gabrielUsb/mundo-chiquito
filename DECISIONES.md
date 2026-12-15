@@ -41,7 +41,7 @@
 - **Lo que gano:** agregar un tipo de error es agregar una clausula, y un valor de cualquier tipo sale como error en vez de reventar
 - **Lo que pierdo:** los nombres los supongo atomos. si un nombre viene como variable (`en_mazo(_, 1)`) no sale como `desconocida`, porque `\+ en_catalogo(_)` falla apenas hay una carta en el catalogo. es el caso tipico de negacion insegura y no lo cubro porque un mazo normal no lo trae
 
-## D4. Cómo cargo un archivo de mazo
+## D4. Cómo cargo y guardo un archivo de mazo
 
 **Contexto:** `cargar_mazo/1` borra la base y mete lo del archivo. un mazo invalido igual se tiene que cargar (eso lo reporta `errores_mazo/1`) y en el mismo orden, para que `guardar_mazo/1` reproduzca la base exacta. el enunciado no dice que hacer si el archivo trae algo que no sean los cuatro hechos
 
@@ -55,6 +55,7 @@
 - la 2 acepta lo que sea: una regla del archivo queda como codigo y un `foo(bar).` crea un predicado nuevo
 - abro antes de borrar, asi si el archivo no existe la base queda como estaba. `setup_call_cleanup/3` lo cierra aunque `read/2` falle a mitad
 - `nonvar/1` va antes de `functor/3` porque un `_.` suelto llega como variable
+- `guardar_mazo/1` escribe los cuatro grupos, cada uno en el orden de sus clausulas, con `~q` para que salgan comillas donde hacen falta (`'Carta Rara'`, `'it''s'`). el orden entre grupos no importa, la base solo depende del orden dentro de cada predicado. lo probe con nombres que son operadores (`y`, `no`) y con valores sin ligar y la ida y vuelta da la misma base
 
 **Consecuencias:**
 - **Lo que gano:** el archivo no ejecuta nada ni mete codigo, y la base queda igual al archivo, con duplicados e invalidos, que es lo que necesitan `errores_mazo/1` y `guardar_mazo/1`
