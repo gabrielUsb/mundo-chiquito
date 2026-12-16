@@ -336,3 +336,67 @@ test(base_vacia) :-
     Despues == [].
 
 :- end_tests(guardar_mazo).
+
+:- begin_tests(cadena_minima).
+
+% un catalogo donde a, b, c, d y e forman un ciclo: a-b-c-d-e-a (cada par
+% comparte una sola caracteristica) y f no es compatible con nadie.
+% no tiene en_mazo ni en_mano, la busqueda usa solo el catalogo
+ciclo_de_cinco([
+    mostro(a, 1, luz, 100),
+    mostro(b, 1, agua, 200),
+    mostro(c, 2, agua, 300),
+    mostro(d, 2, fuego, 400),
+    mostro(e, 3, fuego, 100),
+    mostro(f, 9, divino, 950)
+]).
+
+% pares_compatibles(+Cadena): cada par seguido es compatible
+pares_compatibles([_]).
+pares_compatibles([A, B | Resto]) :-
+    compatibles(A, B),
+    pares_compatibles([B | Resto]).
+
+test(de_un_mostro_a_si_mismo) :-
+    ciclo_de_cinco(Mazo),
+    usar_mazo(Mazo),
+    cadena_minima(a, a, C),
+    C == [a].
+
+% en el ciclo hay dos caminos de a a d y tiene que salir el corto
+test(camino_mas_corto_en_un_ciclo) :-
+    ciclo_de_cinco(Mazo),
+    usar_mazo(Mazo),
+    cadena_minima(a, d, C1),
+    C1 == [a, e, d],
+    cadena_minima(a, c, C2),
+    C2 == [a, b, c].
+
+% sin camino falla, y termina aunque el grafo tenga ciclos
+test(sin_camino, fail) :-
+    ciclo_de_cinco(Mazo),
+    usar_mazo(Mazo),
+    cadena_minima(a, f, _).
+
+% una carta que no es mostro no tiene cadena, ni siquiera consigo misma
+test(conjuro_no_tiene_cadena, fail) :-
+    usar_mazo([mostro(a, 1, luz, 0), conjuro(c)]),
+    cadena_minima(c, c, _).
+
+% con un nombre duplicado en el catalogo da una sola respuesta
+test(nombre_duplicado) :-
+    cargar_mazo('mazos/invalido_validacion.pl'),
+    cadena_minima(madoka, madoka, C),
+    C == [madoka].
+
+% en mitakihara, para todos los pares: empieza en X, termina en Y y cada par
+% seguido es compatible
+test(cadenas_validas_en_mitakihara) :-
+    cargar_mazo('mazos/mitakihara.pl'),
+    forall(( mostro(X, _, _, _), mostro(Y, _, _, _) ),
+           ( cadena_minima(X, Y, C),
+             C = [X | _],
+             last(C, Y),
+             pares_compatibles(C) )).
+
+:- end_tests(cadena_minima).

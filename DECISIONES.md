@@ -61,3 +61,24 @@
 - **Lo que gano:** el archivo no ejecuta nada ni mete codigo, y la base queda igual al archivo, con duplicados e invalidos, que es lo que necesitan `errores_mazo/1` y `guardar_mazo/1`
 - **Lo que pierdo:** lo que no es del mazo se ignora callado (un `mostr(...)` mal escrito desaparece sin aviso), y si hay un error de sintaxis a mitad queda cargado lo leido hasta ahi
 - **Lo haría distinto:** juntaria lo ignorado en una lista y lo mostraria como advertencia al final
+
+## D6. La frontera de la busqueda en anchura y por que termina
+
+**Contexto:** `cadena_minima/3` tiene que dar la cadena mas corta entre dos mostros del catalogo, con busqueda en anchura y terminando siempre. el grafo de `compatibles/2` tiene ciclos (en mitakihara todos los mostros estan conectados entre si) y tambien puede pasar que no haya camino
+
+**Opciones:**
+1. profundidad iterativa: probar cadenas de largo 1, 2, 3... con `length/2` y una busqueda en profundidad
+2. anchura con una cola de caminos, marcando cada mostro como visitado cuando se saca de la cola
+3. anchura con una cola de caminos, marcando cada mostro como visitado cuando entra a la cola
+
+**Decisión:** la 3, en `src/busqueda.pl`. la frontera es una lista de caminos guardados al reves (`[Actual, ..., X]`): saco el primero, los caminos nuevos van al final con `append/3` y al llegar a `Y` hago `reverse/2`
+- la 1 no: sin un limite no termina cuando no hay camino, y con limite repite el trabajo de los largos anteriores en cada vuelta
+- la 2 funciona pero encola de mas, un mostro puede entrar varias veces antes de que lo saquen. de kyubey a walpurgis encola 32 caminos y la 3 solo 13
+- termina porque cada mostro entra a la cola como mucho una vez y el catalogo es finito, asi que hay a lo sumo una expansion por mostro. si la cola se vacia `anchura/4` no tiene clausula para `[]` y falla
+- los vecinos salen con findall + `sort/2`: sin repetidos y en orden alfabetico, entonces si hay varias cadenas minimas siempre sale la misma
+- si `X` no es un mostro falla, hasta con `cadena_minima(X, X, _)`, porque la cadena es de mostros del catalogo
+- la compare con una fuerza bruta en los 225 pares de mitakihara y da el mismo largo en todos
+
+**Consecuencias:**
+- **Lo que gano:** termina siempre, sin cortes ni puntos de eleccion, y el resultado es reproducible
+- **Lo que pierdo:** `append/3` para encolar y `member/2` en los visitados recorren las listas enteras, o sea es cuadratico en la cantidad de mostros. con catalogos de unas decenas de cartas no se nota
