@@ -400,3 +400,57 @@ test(cadenas_validas_en_mitakihara) :-
              pares_compatibles(C) )).
 
 :- end_tests(cadena_minima).
+
+:- begin_tests(cartas, [setup(cargar_mazo('mazos/mitakihara.pl'))]).
+
+% los comparadores que no usan las pruebas publicas
+test(mayor_o_igual) :-
+    cartas(nivel >= 8, L),
+    L == [madoka, oktavia, walpurgis].
+
+test(menor_o_igual) :-
+    cartas(poder =< 1500, L),
+    L == [kyubey, nagisa, patricia].
+
+test(distinto) :-
+    cartas(atributo \= oscuridad y nivel =< 4, L),
+    L == [kyubey, patricia].
+
+% comparaciones sin sentido o con una caracteristica que no existe dan []
+% sin excepcion, y su negacion la cumplen todos los mostros (los conjuros no)
+test(comparaciones_sin_sentido) :-
+    cartas(atributo > luz, L1),
+    L1 == [],
+    cartas(nivel = fuego, L2),
+    L2 == [],
+    cartas(color = rojo, L3),
+    L3 == [],
+    cartas(no atributo > luz, L4),
+    length(L4, 15).
+
+% no aplicado a una condicion compuesta
+test(no_de_una_compuesta) :-
+    cartas(no (atributo = oscuridad o nivel < 5), L),
+    L == [elly, gertrud, izabel, kyoko, madoka, mami, oktavia, sayaka].
+
+% madoka cumple las dos ramas del o y sale una sola vez
+test(o_sin_repetidos) :-
+    cartas(atributo = luz o nivel = 8, L),
+    L == [kyubey, madoka, mami, oktavia].
+
+% y liga mas fuerte que o, y no mas fuerte que y. si se agrupara al reves,
+% walpurgis (oscuridad) no saldria en la primera y en la segunda saldrian 14
+test(precedencia_en_cartas) :-
+    cartas(nivel = 12 o nivel = 1 y atributo = luz, L1),
+    L1 == [kyubey, walpurgis],
+    cartas(no nivel = 1 y atributo = luz, L2),
+    L2 == [madoka, mami].
+
+% una condicion sin ligar no cuelga, da []
+test(condicion_sin_ligar) :-
+    cartas(_, L1),
+    L1 == [],
+    cartas(nivel = 1 y _, L2),
+    L2 == [].
+
+:- end_tests(cartas).

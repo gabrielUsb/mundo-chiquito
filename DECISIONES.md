@@ -62,6 +62,27 @@
 - **Lo que pierdo:** lo que no es del mazo se ignora callado (un `mostr(...)` mal escrito desaparece sin aviso), y si hay un error de sintaxis a mitad queda cargado lo leido hasta ahi
 - **Lo haría distinto:** juntaria lo ignorado en una lista y lo mostraria como advertencia al final
 
+## D5. Como evaluo una condicion
+
+**Contexto:** `cartas/2` recibe una condicion armada con `no`, `y`, `o` y comparaciones como `nivel > 5`, y tiene que dar los mostros que la cumplen. el enunciado no dice que hacer con comparaciones sin sentido como `atributo > luz` o `nivel = fuego`
+
+**Opciones:**
+1. traducir la condicion a una meta de prolog (`y` a `,`, `o` a `;`, `no` a `\+`, `nivel > 5` a `Nivel > 5`) y llamarla con `call/1`
+2. un interprete por casos: una clausula para `y`, `o` y `no`, y otra para las comparaciones que separa la condicion con `=..` y compara con `call/3`
+
+**Decisión:** la 2, en `src/condiciones.pl` (`cumple/2`)
+- la 1 es mas corta pero `atributo > luz` termina en `luz > luz`, que lanza un `type_error` (lo probe)
+- en la 2 cada comparacion decide que hacer: `=` y `\=` usan `==` y `\==` para no ligar nada, y `<`, `>`, `=<`, `>=` solo comparan si los dos lados son numeros, si no la condicion falla. tambien pense en comparar con el orden estandar (`@>`), pero `atributo > luz` daria 8 cartas (oscuridad, tierra y viento van despues de luz alfabeticamente) y eso no significa nada
+- o sea `no atributo > luz` la cumplen todos los mostros. una caracteristica que no existe (`color = rojo`) tambien falla
+- `no` es `\+` y es segura porque la carta ya esta ligada y comparar nunca liga nada
+- `o` va con if-then-else, asi una carta que cumple las dos ramas no sale dos veces
+- `nonvar/1` antes de mirar la forma: sin eso `cartas(_, L)` se cuelga, porque la clausula de `y` unifica la variable con `A y B` y se llama a si misma (lo probe, se pasa del millon de inferencias)
+- se evalua sobre el hecho `mostro/4` entero y no sobre el nombre, para no mezclar las dos versiones de un nombre duplicado
+
+**Consecuencias:**
+- **Lo que gano:** ninguna condicion lanza excepcion ni se cuelga, y agregar un comparador es agregar un hecho `comparador/1`
+- **Lo que pierdo:** un error de tipeo en la condicion (`nivle > 5`) da `[]` callado en vez de avisar. y como fallar es "no la cumple", su `no` la cumplen todos, lo que puede sorprender
+
 ## D6. La frontera de la busqueda en anchura y por que termina
 
 **Contexto:** `cadena_minima/3` tiene que dar la cadena mas corta entre dos mostros del catalogo, con busqueda en anchura y terminando siempre. el grafo de `compatibles/2` tiene ciclos (en mitakihara todos los mostros estan conectados entre si) y tambien puede pasar que no haya camino
