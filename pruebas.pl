@@ -531,3 +531,42 @@ test(palabras_reservadas) :-
     \+ leer_consulta("ternas con 5", _).
 
 :- end_tests(leer_consulta).
+
+:- begin_tests(mazo_propio, [setup(cargar_mazo('mazos/fauna_venezolana.pl'))]).
+
+test(es_valido) :-
+    errores_mazo(E),
+    E == [],
+    mazo_valido.
+
+% el enunciado pide al menos 6 ternas. tambien reviso la de copia: chiguire esta
+% en la mano y en el mazo, guacharo solo en la mano
+test(seis_ternas_o_mas) :-
+    salida_de_mundo_chiquito(Lineas),
+    length(Lineas, K),
+    K >= 6,
+    memberchk("chiguire araguato chiguire", Lineas),
+    \+ terna(guacharo, _, guacharo).
+
+% guacamaya y araguato solo comparten el poder. las otras dos parejas comparten
+% dos cosas
+test(compatibles_del_mazo) :-
+    compatibles(guacamaya, araguato),
+    \+ compatibles(turpial, morrocoy),
+    \+ compatibles(chiguire, cachicamo).
+
+test(puentes_del_mazo) :-
+    puentes(chiguire, cachicamo, P),
+    P == [araguato, danta, morrocoy].
+
+% la cadena mas larga del mazo
+test(cadena_del_mazo) :-
+    cadena_minima(anaconda, turpial, C),
+    C == [anaconda, caiman, danta, araguato, zamuro, turpial].
+
+test(consulta_del_mazo) :-
+    leer_consulta("cartas con atributo tierra y no nivel 3", cartas(C)),
+    cartas(C, L),
+    L == [araguato, danta, morrocoy].
+
+:- end_tests(mazo_propio).
