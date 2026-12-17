@@ -41,6 +41,28 @@
 - **Lo que gano:** agregar un tipo de error es agregar una clausula, y un valor de cualquier tipo sale como error en vez de reventar
 - **Lo que pierdo:** los nombres los supongo atomos. si un nombre viene como variable (`en_mazo(_, 1)`) no sale como `desconocida`, porque `\+ en_catalogo(_)` falla apenas hay una carta en el catalogo. es el caso tipico de negacion insegura y no lo cubro porque un mazo normal no lo trae
 
+## D3. La DCG de las consultas y la precedencia de no, y, o
+
+**Contexto:** `leer_consulta/2` tiene que reconocer el texto con una DCG propia y devolver el mismo termino que recibe `cartas/2`, con `no` ligando mas fuerte que `y` y `y` mas que `o`, sin parentesis. las mayusculas, la tilde de cuantas y los espacios de mas no importan
+
+**Opciones:**
+1. una regla con recursion por la izquierda, `condicion --> condicion, [o], conjuncion`, que es como se escribe la gramatica en papel
+2. leer la condicion plana (simple, conector, simple...) y despues reagruparla por precedencia con prolog normal
+3. una regla por nivel de precedencia (`condicion` para o, `conjuncion` para y, `negacion` para no, y `simple`) con recursion por la derecha
+
+**Decisión:** la 3, en `src/dcg.pl`
+- la precedencia sale sola: `condicion` solo ve conjunciones enteras, asi un `y` siempre queda adentro de un `o`, y `no` agarra solo la condicion de al lado. `no nivel 1 y atributo luz` da `(no nivel = 1) y atributo = luz`
+- la recursion por la derecha da `a o (b o c)`, que es justo el `xfy` de los operadores, y `negacion` se llama a si misma como el `fy` (`no no nivel 1`). termina siempre porque antes de cada llamada recursiva se lee al menos una palabra
+- la 1 la probe en SWI: con la regla recursiva primero se llama a si misma sin leer nada y se cuelga hasta con un texto bueno. con el caso base primero da la primera respuesta pero agrupada al reves, `(a o b) o c`, y con un texto malo (`nivel 1 o`) se cuelga igual
+- la 2 son dos pasadas, y reagrupar es justo lo que la DCG ya hace sola
+- antes de la DCG paso el texto a minusculas, lo separo con `split_string/4` y cada palabra queda como numero o atomo. la tilde de cuantas la acepta la gramatica con dos clausulas
+- `no`, `y`, `o`, `mayor`, `menor` y `que` no sirven de nombre ni de valor, asi `cartas con atributo y` falla en vez de dar `atributo = y`. no reviso contra el catalogo: `nivel mayor que luz` se lee bien y `cartas/2` da `[]`
+- `once/1` en `leer_consulta/2` porque las reglas de dos clausulas dejan puntos de eleccion abiertos. revise que cada texto de las pruebas da un solo arbol, o sea no se pierde ninguna respuesta
+
+**Consecuencias:**
+- **Lo que gano:** la gramatica se lee igual que la tabla de precedencia, cada nivel son dos lineas y no hay texto que la cuelgue
+- **Lo que pierdo:** si no hay `o`, la segunda clausula de `condicion` vuelve a leer la conjuncion desde el inicio (igual con `y`). factorizando con un `resto_o` se evita, pero queda menos parecida a la gramatica y con consultas de una linea no se nota. y un nombre con mayusculas o espacios (`'Carta Rara'`) no se puede escribir en una consulta
+
 ## D4. Cómo cargo y guardo un archivo de mazo
 
 **Contexto:** `cargar_mazo/1` borra la base y mete lo del archivo. un mazo invalido igual se tiene que cargar (eso lo reporta `errores_mazo/1`) y en el mismo orden, para que `guardar_mazo/1` reproduzca la base exacta. el enunciado no dice que hacer si el archivo trae algo que no sean los cuatro hechos

@@ -454,3 +454,80 @@ test(condicion_sin_ligar) :-
     L2 == [].
 
 :- end_tests(cartas).
+
+:- begin_tests(leer_consulta).
+
+% los cinco ejemplos de la tabla del enunciado
+test(las_cinco_consultas) :-
+    leer_consulta("ternas con kyubey", Q1),
+    Q1 == ternas(kyubey),
+    leer_consulta("puentes de madoka a homura", Q2),
+    Q2 == puentes(madoka, homura),
+    leer_consulta("cadena de kyubey a walpurgis", Q3),
+    Q3 == cadena(kyubey, walpurgis),
+    leer_consulta("cartas con nivel mayor que 5 y no atributo oscuridad", Q4),
+    Q4 == cartas(nivel > 5 y no atributo = oscuridad),
+    leer_consulta("cuántas cartas con atributo luz o atributo agua", Q5),
+    Q5 == cuantas(atributo = luz o atributo = agua).
+
+% y liga mas fuerte que o, tambien cuando el y va primero
+test(precedencia_y_sobre_o) :-
+    leer_consulta("cartas con nivel 1 y nivel 2 o atributo luz", Q),
+    Q == cartas((nivel = 1 y nivel = 2) o atributo = luz).
+
+% no liga mas fuerte que y: solo niega la primera condicion
+test(precedencia_no_sobre_y) :-
+    leer_consulta("cartas con no nivel 1 y atributo luz", Q),
+    Q == cartas((no nivel = 1) y atributo = luz).
+
+% los tres juntos
+test(precedencia_de_los_tres) :-
+    leer_consulta("cartas con no nivel 1 o nivel 2 y atributo luz", Q),
+    Q == cartas((no nivel = 1) o (nivel = 2 y atributo = luz)).
+
+% o e y son xfy, asi que una cadena de ellos agrupa a la derecha
+test(agrupan_a_la_derecha) :-
+    leer_consulta("cartas con nivel 1 o nivel 2 o nivel 3", Q1),
+    Q1 == cartas(nivel = 1 o (nivel = 2 o nivel = 3)),
+    leer_consulta("cartas con nivel 1 y nivel 2 y nivel 3", Q2),
+    Q2 == cartas(nivel = 1 y (nivel = 2 y nivel = 3)).
+
+% no es fy, se puede repetir
+test(no_doble) :-
+    leer_consulta("cartas con no no nivel 1", Q),
+    Q == cartas(no (no nivel = 1)).
+
+test(mayor_y_menor_que) :-
+    leer_consulta("cartas con poder menor que 1500 y nivel mayor que 2", Q),
+    Q == cartas(poder < 1500 y nivel > 2).
+
+% las mayusculas, la tilde de cuantas y los espacios de mas no importan
+test(mayusculas_tilde_y_espacios) :-
+    leer_consulta("  CUÁNTAS   Cartas con Atributo LUZ ", Q1),
+    Q1 == cuantas(atributo = luz),
+    leer_consulta("cuantas cartas con\tatributo luz\n", Q2),
+    Q2 == cuantas(atributo = luz).
+
+% el termino que sale de la DCG es el mismo que recibe cartas/2
+test(el_termino_sirve_para_cartas) :-
+    cargar_mazo('mazos/mitakihara.pl'),
+    leer_consulta("cartas con nivel mayor que 5 y no atributo oscuridad", cartas(C)),
+    cartas(C, L),
+    L == [kyoko, madoka, mami, oktavia, sayaka].
+
+% textos vacios, incompletos, con palabras de mas o que no son consultas
+test(basura_e_incompletos) :-
+    forall(member(T, ["", "   ", "ternas con", "ternas con kyubey madoka",
+                      "puentes de madoka", "cartas con nivel 5 y",
+                      "cartas con nivel 1 o", "cartas con no",
+                      "cartas con nivel mayor 5", "cartas con color rojo",
+                      "cuantas cartas atributo luz", "dame todas las cartas"]),
+           \+ leer_consulta(T, _)).
+
+% las palabras de la gramatica no sirven de nombre ni de valor
+test(palabras_reservadas) :-
+    \+ leer_consulta("cartas con atributo y", _),
+    \+ leer_consulta("ternas con no", _),
+    \+ leer_consulta("ternas con 5", _).
+
+:- end_tests(leer_consulta).
