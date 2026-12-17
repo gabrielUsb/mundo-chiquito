@@ -125,3 +125,21 @@
 **Consecuencias:**
 - **Lo que gano:** termina siempre, sin cortes ni puntos de eleccion, y el resultado es reproducible
 - **Lo que pierdo:** `append/3` para encolar y `member/2` en los visitados recorren las listas enteras, o sea es cuadratico en la cantidad de mostros. con catalogos de unas decenas de cartas no se nota
+
+## D7. Sin cortes, y el punto de eleccion de guardar_mazo
+
+**Contexto:** el enunciado pide que cada corte diga si es verde o rojo. preferi no usar ninguno y que los predicados del enunciado no dejen puntos de eleccion, porque plunit avisa con "Test succeeded with choicepoint". al probar en SWI 9.2.9 y 9.0.4 (con la imagen de docker) salio que `guardar_mazo/1` si dejaba uno: `escribir_hechos/2` tenia la lista de segundo argumento y SWI 9 no separa `[]` de `[_|_]` ahi (el 11 si). como `setup_call_cleanup/3` no cierra el archivo mientras quede un punto de eleccion, se guardaba vacio y fallaba la ida y vuelta (la publica y tres mias)
+
+**Opciones:**
+1. un corte verde en la clausula de `[]` de `escribir_hechos/2`
+2. `once/1` alrededor de `escribir_mazo/1` dentro de `setup_call_cleanup/3`
+3. cambiar el orden de los argumentos de `escribir_hechos/2` para que la lista vaya de primera
+
+**Decisión:** la 3, en `src/archivo.pl`. con la lista de primera la indexacion por el primer argumento separa las dos clausulas en cualquier version, sin corte
+- la 1 y la 2 tambien lo arreglarian, pero tapan el punto de eleccion en vez de evitar que aparezca
+- en lo demas no hace falta cortar: lo que puede repetir se junta con findall y `sort/2` (D1, D2, `cartas/2`), lo que tiene que quedarse con una sola rama usa if-then-else (el `o` de `cumple/2`, `convertir_partes/2`), la negacion es `\+` y `leer_consulta/2` usa `once/1` porque la gramatica no es ambigua (D3)
+- revise con `call_cleanup/2` que cada predicado del enunciado termine sin punto de eleccion en 11.0.1, 9.2.9 y 9.0.4
+
+**Consecuencias:**
+- **Lo que gano:** no hay ningun `!` que comentar ni rojo que justificar, y las dos suites pasan sin advertencias en las tres versiones
+- **Lo que pierdo:** que algo sea determinista depende de detalles como el orden de los argumentos, que no se ven a simple vista, por eso quedo comentado en `escribir_hechos/2`. y if-then-else y `once/1` igual cortan por dentro, solo que no queda un `!` suelto

@@ -78,11 +78,14 @@ escribir_mazo(Salida) :-
 escribir_grupo(Salida, Titulo, Hecho) :-
     findall(Hecho, call(Hecho), Hechos),
     format(Salida, "~n% ~w~n", [Titulo]),
-    escribir_hechos(Salida, Hechos).
+    escribir_hechos(Hechos, Salida).
 
-% escribir_hechos(+Salida, +Hechos)
-% ~q pone comillas donde hacen falta ('Carta Rara') para que read/2 lo lea igual
-escribir_hechos(_, []).
-escribir_hechos(Salida, [Hecho | Resto]) :-
+% escribir_hechos(+Hechos, +Salida)
+% ~q pone comillas donde hacen falta ('Carta Rara') para que read/2 lo lea igual.
+% la lista va de primera para que prolog separe [] de [_|_] por el primer
+% argumento y no quede punto de eleccion. en SWI 9 ese punto de eleccion hacia
+% que setup_call_cleanup no cerrara el archivo y se guardaba vacio
+escribir_hechos([], _).
+escribir_hechos([Hecho | Resto], Salida) :-
     format(Salida, "~q.~n", [Hecho]),
-    escribir_hechos(Salida, Resto).
+    escribir_hechos(Resto, Salida).
