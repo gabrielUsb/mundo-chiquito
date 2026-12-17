@@ -33,6 +33,7 @@
 
 **Decisión:** la 3, en `src/validacion.pl`. cada clausula busca un hecho y revisa con `\+` si esta mal, y findall junta todo lo que sale por backtracking
 - la 2 no `setof` falla si no hay errores y un mazo valido tiene que dar `[]`. findall da `[]` y `sort/2` igual ordena y quita repetidos (`duplicada(madoka)` sale una vez por cada definicion, `repetida_en_mazo(mami)` una por cada hecho)
+- `duplicada` cuenta todas las definiciones del nombre, sea mostro o conjuro. el enunciado no lo dice, pero un nombre que es mostro y conjuro a la vez tambien lo tome como duplicada porque el nombre es lo que identifica la carta
 - la 1  es un recorrido por cada tipo de hecho, y los errores que cuentan (repetidas, duplicadas) igual tienen que buscar en toda la base
 - la negacion `\+` solo es segura si lo que revisa ya esta ligado. por eso cada clausula primero busca el hecho, que liga el nombre y el valor, y despues niega
 - igual hay dos trampas que probe en SWI: `siete >= 1` y `between(1, 12, siete)` lanzan excepcion, y si el hecho trae `_` como atributo, `\+ member(V, [agua, ...])` falla porque member liga la variable, o sea no se reporta. por eso `nivel_valido/1` y los demas preguntan `integer/1` o `atom/1` antes de comparar
